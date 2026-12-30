@@ -12,10 +12,10 @@ app = FastAPI(title=settings.app_name)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # À restreindre au domaine du site vitrine en production
+    allow_origins=["127.0.0.1","https://aliwoog-atelier.vercel.app"],  
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 uploads_dir = Path("uploads")
