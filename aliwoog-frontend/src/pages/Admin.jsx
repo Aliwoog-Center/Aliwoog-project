@@ -1,0 +1,332 @@
+import { useEffect, useState } from "react";
+import { LogOut, Pencil, Trash2, Upload } from "lucide-react";
+import { api, getToken, setToken } from "../api";
+
+const COLLECTIONS = [
+  "Masques & Matière",
+  "Tressages & Lignes",
+  "Assemblages & Mémoire",
+  "Patchwork & Dorure",
+  "Reliefs & Minimalisme",
+];
+
+const EMPTY_FORM = {
+  ref: "",
+  titre: "",
+  collection: COLLECTIONS[0],
+  dimensions: "",
+  materiaux: "",
+  description: "",
+  prix: "",
+  statut: "disponible",
+  image_url: "",
+  featured: false,
+};
+
+export default function Admin() {
+  const [token, setAuthToken] = useState(getToken());
+  const [loginData, setLoginData] = useState({ username: "marie-pierre", password: "" });
+  const [oeuvres, setOeuvres] = useState([]);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editingId, setEditingId] = useState(null);
+  const [statusMsg, setStatusMsg] = useState("");
+  const [error, setError] = useState("");
+
+  async function loadOeuvres() {
+    try {
+      const data = await api.getOeuvres();
+      setOeuvres(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  useEffect(() => {
+    if (token) loadOeuvres();
+  }, [token]);
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    setError("");
+    try {
+      const res = await api.login(loginData.username, loginData.password);
+      setToken(res.access_token);
+      setAuthToken(res.access_token);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function handleLogout() {
+    setToken(null);
+    setAuthToken(null);
+    setOeuvres([]);
+  }
+
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    setStatusMsg("Upload et conversion WebP en cours...");
+    try {
+      const res = await api.uploadImage(file);
+      setForm((prev) => ({ ...prev, image_url: res.image_url }));
+      setStatusMsg("Image uploadée avec succès.");
+    } catch (err) {
+      setError(err.message);
+      setStatusMsg("");
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    const payload = {
+      ...form,
+      prix: form.prix === "" ? null : Number(form.prix),
+    };
+    try {
+      if (editingId) {
+        await api.updateOeuvre(editingId, payload);
+        setStatusMsg("Œuvre mise à jour.");
+      } else {
+        await api.createOeuvre(payload);
+        setStatusMsg("Œuvre ajoutée au catalogue.");
+      }
+      setForm(EMPTY_FORM);
+      setEditingId(null);
+      loadOeuvres();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function startEdit(item) {
+    setEditingId(item.id);
+    setForm({
+      ref: item.ref,
+      titre: item.titre,
+      collection: item.collection,
+      dimensions: item.dimensions || "",
+      materiaux: item.materiaux || "",
+      description: item.description || "",
+      prix: item.prix ?? "",
+      statut: item.statut,
+      image_url: item.image_url || "",
+      featured: item.featured,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleStatutChange(id, statut) {
+    try {
+      await api.updateStatut(id, statut);
+      loadOeuvres();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(id) {
+    if (!window.confirm("Supprimer cette œuvre définitivement ?")) return;
+    try {
+      await api.deleteOeuvre(id);
+      loadOeuvres();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (!token) {
+    return (
+      <div className="container" style={{ maxWidth: "420px", paddingTop: "5rem" }}>
+        <div className="panel-card">
+          <h2 className="section-title" style={{ marginBottom: "1rem" }}>Connexion Admin</h2>
+          {error && <p style={{ color: "#f6a6a6", marginBottom: "0.75rem" }}>{error}</p>}
+          <form className="form-stack" onSubmit={handleLogin}>
+            <input
+              className="form-input"
+              placeholder="Nom d'utilisateur"
+              value={loginData.username}
+              onChange={(e) => setLoginData({ ...loginData, username: e.target.value })}
+              required
+            />
+            <input
+              className="form-input"
+              type="password"
+              placeholder="Mot de passe"
+              value={loginData.password}
+              onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+              required
+            />
+            <button type="submit" className="btn btn-primary">Se connecter</button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container" style={{ paddingTop: "2.5rem" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
+        <h2 className="section-title">Gestion de l'Atelier</h2>
+        <button onClick={handleLogout} className="btn btn-outline">
+          <LogOut size={16} /> Déconnexion
+        </button>
+      </div>
+
+      {error && <p style={{ color: "#f6a6a6", marginTop: "0.75rem" }}>{error}</p>}
+      {statusMsg && <p style={{ color: "#a8e0b2", marginTop: "0.75rem" }}>{statusMsg}</p>}
+
+      <div className="admin-grid">
+        <div className="panel-card">
+          <h3 style={{ color: "var(--gold)", marginBottom: "1rem" }}>
+            {editingId ? "Modifier l'œuvre" : "Ajouter une œuvre"}
+          </h3>
+          <form className="form-stack" onSubmit={handleSubmit}>
+            <input
+              className="form-input"
+              placeholder="Référence (ex: ALW-026)"
+              value={form.ref}
+              onChange={(e) => setForm({ ...form, ref: e.target.value })}
+              required
+            />
+            <input
+              className="form-input"
+              placeholder="Titre"
+              value={form.titre}
+              onChange={(e) => setForm({ ...form, titre: e.target.value })}
+              required
+            />
+            <select
+              className="form-select"
+              value={form.collection}
+              onChange={(e) => setForm({ ...form, collection: e.target.value })}
+            >
+              {COLLECTIONS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <input
+              className="form-input"
+              placeholder="Dimensions (ex: 60 × 45 cm)"
+              value={form.dimensions}
+              onChange={(e) => setForm({ ...form, dimensions: e.target.value })}
+            />
+            <input
+              className="form-input"
+              placeholder="Matériaux"
+              value={form.materiaux}
+              onChange={(e) => setForm({ ...form, materiaux: e.target.value })}
+            />
+            <textarea
+              className="form-textarea"
+              rows={3}
+              placeholder="Description"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+            <input
+              className="form-input"
+              type="number"
+              min="0"
+              placeholder="Prix en FCFA (vide = sur demande)"
+              value={form.prix}
+              onChange={(e) => setForm({ ...form, prix: e.target.value })}
+            />
+            <select
+              className="form-select"
+              value={form.statut}
+              onChange={(e) => setForm({ ...form, statut: e.target.value })}
+            >
+              <option value="disponible">Disponible</option>
+              <option value="sur_commande">Sur commande</option>
+              <option value="vendue">Vendue</option>
+            </select>
+
+            <label className="btn btn-outline" style={{ cursor: "pointer" }}>
+              <Upload size={16} /> Uploader une image (.webp)
+              <input type="file" accept="image/*" onChange={handleFileUpload} hidden />
+            </label>
+            {form.image_url && (
+              <small style={{ color: "var(--muted)", wordBreak: "break-all" }}>
+                {form.image_url}
+              </small>
+            )}
+
+            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+              />
+              Mettre en avant (œuvre phare)
+            </label>
+
+            <button type="submit" className="btn btn-primary">
+              {editingId ? "Enregistrer les modifications" : "Créer l'œuvre"}
+            </button>
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(EMPTY_FORM);
+                }}
+              >
+                Annuler
+              </button>
+            )}
+          </form>
+        </div>
+
+        <div className="panel-card" style={{ overflowX: "auto" }}>
+          <h3 style={{ color: "var(--gold)", marginBottom: "1rem" }}>
+            Œuvres en base ({oeuvres.length})
+          </h3>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Réf</th>
+                <th>Titre</th>
+                <th>Collection</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {oeuvres.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.ref}</td>
+                  <td>{item.titre}</td>
+                  <td>{item.collection}</td>
+                  <td>
+                    <select
+                      className="form-select"
+                      style={{ padding: "0.3rem 0.5rem", fontSize: "0.82rem" }}
+                      value={item.statut}
+                      onChange={(e) => handleStatutChange(item.id, e.target.value)}
+                    >
+                      <option value="disponible">Disponible</option>
+                      <option value="sur_commande">Sur commande</option>
+                      <option value="vendue">Vendue</option>
+                    </select>
+                  </td>
+                  <td style={{ display: "flex", gap: "0.4rem" }}>
+                    <button className="btn btn-outline" style={{ padding: "0.4rem 0.6rem" }} onClick={() => startEdit(item)}>
+                      <Pencil size={14} />
+                    </button>
+                    <button className="btn btn-danger" style={{ padding: "0.4rem 0.6rem" }} onClick={() => handleDelete(item.id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
