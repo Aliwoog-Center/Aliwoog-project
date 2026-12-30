@@ -25,7 +25,7 @@ const EMPTY_FORM = {
 
 export default function Admin() {
   const [token, setAuthToken] = useState(getToken());
-  const [loginData, setLoginData] = useState({ username: "marie-pierre", password: "" });
+  const [loginData, setLoginData] = useState({ username: "", password: "" });
   const [oeuvres, setOeuvres] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
