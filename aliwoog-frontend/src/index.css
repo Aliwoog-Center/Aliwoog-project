@@ -424,3 +424,53 @@ h1, h2, h3, h4 {
     gap: 1rem;
   }
 }
+
+/* Animations & Dynamisme Catalogue */
+@keyframes fadeUpCard {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.oeuvre-card {
+  animation: fadeUpCard 0.35s ease both;
+}
+
+.featured-strip {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(184, 107, 58, 0.14), rgba(30, 22, 18, 0.9));
+  border: 1px solid var(--border);
+}
+
+.featured-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 260px);
+  gap: 1.1rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--copper) transparent;
+}
+
+.oeuvre-hover-meta {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(217, 180, 120, 0.18);
+  font-size: 0.78rem;
+  color: var(--gold);
+  opacity: 0.85;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.oeuvre-card:hover .oeuvre-hover-meta {
+  opacity: 1;
+  transform: translateX(2px);
+}
