@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogOut, Pencil, RotateCcw, Search, Trash2, Upload } from "lucide-react";
-import { api, getToken, setToken } from "../api";
+import { api, getToken, resolveImageUrl, setToken } from "../api";
 
 const COLLECTIONS = [
   "Masques & Matière",
@@ -48,6 +48,7 @@ export default function Admin() {
   const [statusMsg, setStatusMsg] = useState("");
   const [error, setError] = useState("");
   const [nextRef, setNextRef] = useState("ALW-001");
+  const [hoveredOeuvre, setHoveredOeuvre] = useState(null);
 
   async function refreshNextRef() {
     try {
@@ -106,6 +107,7 @@ export default function Admin() {
     setOeuvres([]);
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setHoveredOeuvre(null);
   }
 
   function resetFilters() {
@@ -186,6 +188,9 @@ export default function Admin() {
     try {
       await api.deleteOeuvre(id);
       setStatusMsg("Œuvre supprimée.");
+      if (hoveredOeuvre?.id === id) {
+        setHoveredOeuvre(null);
+      }
       await loadOeuvres();
       await refreshNextRef();
     } catch (err) {
@@ -420,7 +425,12 @@ export default function Admin() {
               </thead>
               <tbody>
                 {oeuvres.map((item) => (
-                  <tr key={item.id}>
+                  <tr
+                    key={item.id}
+                    onMouseEnter={() => setHoveredOeuvre(item)}
+                    onMouseLeave={() => setHoveredOeuvre(null)}
+                    style={{ cursor: "default" }}
+                  >
                     <td>{item.ref}</td>
                     <td>{item.titre}</td>
                     <td>{item.collection}</td>
@@ -459,6 +469,62 @@ export default function Admin() {
           )}
         </div>
       </div>
+
+      {hoveredOeuvre && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "1.5rem",
+            right: "1.5rem",
+            width: "220px",
+            background: "rgba(24, 18, 15, 0.96)",
+            border: "1px solid var(--gold, #d9b478)",
+            borderRadius: "12px",
+            padding: "0.7rem",
+            boxShadow: "0 14px 36px rgba(0, 0, 0, 0.65)",
+            zIndex: 1000,
+            pointerEvents: "none",
+          }}
+        >
+          {hoveredOeuvre.image_url ? (
+            <img
+              src={resolveImageUrl(hoveredOeuvre.image_url)}
+              alt={hoveredOeuvre.titre}
+              style={{
+                width: "100%",
+                height: "150px",
+                objectFit: "cover",
+                borderRadius: "8px",
+                display: "block",
+                marginBottom: "0.55rem",
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: "100%",
+                height: "110px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: "8px",
+                background: "rgba(255,255,255,0.04)",
+                color: "var(--muted)",
+                fontSize: "0.8rem",
+                marginBottom: "0.55rem",
+              }}
+            >
+              Aucune image associée
+            </div>
+          )}
+          <div style={{ fontSize: "0.72rem", color: "var(--gold)", letterSpacing: "0.04em" }}>
+            {hoveredOeuvre.ref}
+          </div>
+          <div style={{ fontSize: "0.88rem", fontWeight: 600, color: "#f5efe6" }}>
+            {hoveredOeuvre.titre}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

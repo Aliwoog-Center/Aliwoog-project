@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/oeuvres", tags=["Œuvres"])
 
 def build_whatsapp_url(oeuvre: Oeuvre) -> str:
     message = (
-        f"Bonjour Marie-Pierre, je vous contacte depuis le site ALIWOOG atelier. "
+        f"Bonjour Aliwoog, je vous contacte depuis le site ALIWOOG atelier. "
         f"Je suis intéressé(e) par l'œuvre : {oeuvre.titre} "
         f"(Réf : {oeuvre.ref} — Collection : {oeuvre.collection}). "
         f"Pouvez-vous me donner plus d'informations / les modalités de commande ?"
