@@ -12,7 +12,7 @@ app = FastAPI(title=settings.app_name)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost","https://aliwoog-atelier.vercel.app"],  
+    allow_origins=["http://localhost","https://aliwoog-project.vercel.ap"],  
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],

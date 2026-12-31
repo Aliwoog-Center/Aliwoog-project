@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://localhost",
-        "https://aliwoog-atelier.vercel.app",
+        "https://aliwoog-project.vercel.app",
     ]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
